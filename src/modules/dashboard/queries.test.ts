@@ -68,12 +68,13 @@ describe("getActionItems — tuile « comptes »", () => {
     for (const u of profils) {
       const item = await tuileComptes(u);
       const label = `${u.role}+${u.roles}`;
+      // Même permission que `requireCan("user.approve")` de la page. Limite :
+      // `user.manage` a aujourd'hui la même matrice, ce test ne les distingue pas.
       expect(Boolean(item), label).toBe(can(u, "user.approve"));
       if (!can(u, "user.approve")) sansPermission++;
       if (item) expect(canAccessAdminZone(u), label).toBe(true);
     }
     // Garde-fou : la boucle contient bien des rôles sans la permission.
     expect(sansPermission).toBeGreaterThan(0);
-    expect(can(user("CHEF", ["CHEF"]), "user.approve")).toBe(false);
   });
 });

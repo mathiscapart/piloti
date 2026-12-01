@@ -123,7 +123,7 @@ export async function getActionItems(user: CurrentUser): Promise<ActionItem[]> {
 
   pousser(veut.accounts, accounts, "comptes",
     pluriel(accounts, "compte en attente de validation", "comptes en attente de validation"),
-    "/admin/utilisateurs", "attention");
+    "/admin/inscriptions", "attention");
 
   pousser(veut.reports, reports, "moderation",
     pluriel(reports, "signalement à traiter", "signalements à traiter"),

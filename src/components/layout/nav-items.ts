@@ -46,7 +46,7 @@ export interface NavItem {
 export const PRIMARY_NAV: NavItem[] = [
   { href: "/dashboard", label: "Tableau de bord", shortLabel: "Accueil", icon: LayoutDashboard },
   { href: "/stock", label: "Stock", icon: Package, requires: "equipment.view" },
-  { href: "/prets", label: "Prêts", icon: Truck, requires: "equipment.view" },
+  { href: "/prets", label: "Prêts", icon: Truck, requires: "loan.view" },
   { href: "/communication", label: "Messagerie", shortLabel: "Messages", icon: MessageSquare, aliases: ["/messages"] },
 ];
 

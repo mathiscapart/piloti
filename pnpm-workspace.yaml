@@ -33,3 +33,9 @@ overrides:
   # Saut de MAJEURE (7.x → 8.x) imposé à une dépendance de `@prisma/dev` : c'est
   # l'override le plus risqué du lot, à retirer en premier si l'install casse.
   deepmerge-ts: '^8.0.0'
+  # `effect` arrive par `@prisma/config` (lecture de config CLI) et
+  # `@hookform/resolvers` : ReDoS GHSA-7589-6fvf-x4pw, non atteignable ici.
+  effect: '^3.22.1'
+  # `minimatch` 10.x (chaîne ESLint) : GHSA-g3hv-75wg-m249, corrigé en 11.0.1.
+  # Ciblé sur la 10 : la 3.x d'ESLint n'est pas concernée et garde son API.
+  'minimatch@10': '^11.0.1'

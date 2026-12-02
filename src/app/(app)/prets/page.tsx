@@ -6,6 +6,7 @@ import { LoanGroupCard } from "@/components/loans/LoanGroupCard";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 import { requireCan } from "@/lib/require-can";
+import { loanListControls } from "@/modules/inventory/loan-controls";
 import {
   listLoans,
   listCategories,
@@ -33,7 +34,10 @@ interface PageProps {
 }
 
 export default async function PretsPage({ searchParams }: PageProps) {
-  await requireCan("loan.view");
+  const user = await requireCan("loan.view");
+  // #227 — chaque contrôle n'apparaît que si la cible l'autorise (ex. un
+  // trésorier lit les prêts sans pouvoir en créer ni en retourner).
+  const controls = loanListControls(user);
   const params = await searchParams;
   const raw = params.filter ?? DEFAULT_FILTER;
   const filter: LoanFilter = VALID_FILTERS.has(raw as LoanFilter)
@@ -113,7 +117,9 @@ export default async function PretsPage({ searchParams }: PageProps) {
           }
           description={
             filter === DEFAULT_FILTER
-              ? "Enregistre un prêt depuis le bouton « Nouveau prêt »."
+              ? controls.createLoan
+                ? "Enregistre un prêt depuis le bouton « Nouveau prêt »."
+                : "Les prêts en cours apparaîtront ici."
               : "Essaie un autre filtre (« Tous » inclut les prêts terminés)."
           }
         />
@@ -125,19 +131,22 @@ export default async function PretsPage({ searchParams }: PageProps) {
                 loans={group}
                 dryableCategories={dryableCategories}
                 dryingContacts={dryingContacts}
+                controls={controls}
               />
             </li>
           ))}
         </ul>
       )}
 
-      <Link
-        href="/prets/nouveau"
-        aria-label="Nouveau prêt"
-        className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-5 z-20 flex size-14 items-center justify-center rounded-full bg-forest text-snow shadow-elevated transition-colors hover:bg-forest/90 md:bottom-8 md:right-8"
-      >
-        <Plus className="size-6" />
-      </Link>
+      {controls.createLoan ? (
+        <Link
+          href="/prets/nouveau"
+          aria-label="Nouveau prêt"
+          className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-5 z-20 flex size-14 items-center justify-center rounded-full bg-forest text-snow shadow-elevated transition-colors hover:bg-forest/90 md:bottom-8 md:right-8"
+        >
+          <Plus className="size-6" />
+        </Link>
+      ) : null}
     </div>
   );
 }

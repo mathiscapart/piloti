@@ -41,6 +41,9 @@ export default async function NewLoanPage({ searchParams }: PageProps) {
   // US-32 — un gestionnaire (loan.view) emprunte pour n'importe qui ; un jeune
   // (loan.create via sa branche) emprunte uniquement pour lui-même.
   const isManager = can(user, "loan.view");
+  // #227 — le lien « Voir l'incident » mène à /stock/[id] (equipment.view),
+  // qu'un jeune Pios/Compas n'a pas.
+  const canViewEquipment = can(user, "equipment.view");
   const self: SelfBorrower = {
     id: user.id,
     label: `${user.firstName} ${user.lastName}`,
@@ -77,12 +80,14 @@ export default async function NewLoanPage({ searchParams }: PageProps) {
   return (
     <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 md:px-8 md:py-10">
       <header className="space-y-2">
+        {/* #227 — un jeune (loan.create sans loan.view) n'a pas accès à
+            /prets : on le ramène à l'accueil, comme createLoan. */}
         <Link
-          href="/prets"
+          href={isManager ? "/prets" : "/dashboard"}
           className="inline-flex items-center gap-1 text-sm font-bold text-trail hover:text-earth"
         >
           <ArrowLeft className="size-4" />
-          Retour aux prêts
+          {isManager ? "Retour aux prêts" : "Retour à l'accueil"}
         </Link>
         <h1 className="text-3xl font-black text-earth">Nouveau prêt</h1>
         <ProgressBar step={step} />
@@ -97,6 +102,7 @@ export default async function NewLoanPage({ searchParams }: PageProps) {
           details={details}
           isManager={isManager}
           self={self}
+          canViewEquipment={canViewEquipment}
         />
       )}
     </div>
@@ -152,6 +158,7 @@ async function Step2Page({
   details,
   isManager,
   self,
+  canViewEquipment,
 }: {
   search: string;
   preselected: string[];
@@ -164,6 +171,7 @@ async function Step2Page({
   };
   isManager: boolean;
   self: SelfBorrower;
+  canViewEquipment: boolean;
 }) {
   const period = {
     start: new Date(details.startDate),
@@ -205,6 +213,7 @@ async function Step2Page({
         initialSearch={search}
         details={details}
         borrowerLabel={borrowerLabel}
+        canViewEquipment={canViewEquipment}
       />
     </>
   );

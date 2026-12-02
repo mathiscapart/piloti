@@ -41,6 +41,7 @@ interface Props {
   initialSearch: string;
   details: Details;
   borrowerLabel: string;
+  canViewEquipment: boolean;
 }
 
 export function Step2Select({
@@ -50,6 +51,7 @@ export function Step2Select({
   initialSearch,
   details,
   borrowerLabel,
+  canViewEquipment,
 }: Props) {
   const [state, formAction, pending] = useActionState(createLoan, initialState);
   const [selected, setSelected] = useState<Set<string>>(new Set(preselected));
@@ -181,7 +183,7 @@ export function Step2Select({
                   </label>
 
                   {/* Issue #107 — lien vers l'incident qui bloque l'article. */}
-                  {eq.blockedByIncident ? (
+                  {eq.blockedByIncident && canViewEquipment ? (
                     <Link
                       href={`/stock/${eq.id}?tab=incidents`}
                       target="_blank"

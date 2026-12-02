@@ -174,12 +174,14 @@ export function Step2Select({
                           Incident non bloquant signalé
                         </p>
                       ) : null}
+                      {/* Sous le texte, pas à côté : en ligne, le badge
+                          écrasait la colonne sur mobile (nom tronqué). */}
+                      {eq.disabled ? (
+                        <span className="mt-1 inline-block rounded-full bg-stone px-2.5 py-0.5 text-xs font-bold text-earth">
+                          {eq.disabledReason}
+                        </span>
+                      ) : null}
                     </div>
-                    {eq.disabled ? (
-                      <span className="rounded-full bg-stone px-2.5 py-0.5 text-xs font-bold text-earth">
-                        {eq.disabledReason}
-                      </span>
-                    ) : null}
                   </label>
 
                   {/* Issue #107 — lien vers l'incident qui bloque l'article. */}

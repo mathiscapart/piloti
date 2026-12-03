@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { formatWall, wallNow } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
+import type { LoanListControls } from "@/modules/inventory/loan-controls";
 import { daysLate, isLoanLate } from "@/modules/inventory/loan-overdue";
 import type { LoanListItem } from "@/modules/inventory/queries";
 
@@ -20,10 +21,12 @@ export function LoanGroupCard({
   loans,
   dryableCategories,
   dryingContacts,
+  controls,
 }: {
   loans: LoanListItem[];
   dryableCategories: Set<string>;
   dryingContacts: DryingContactOption[];
+  controls: LoanListControls;
 }) {
   const head = loans[0];
   const now = wallNow(); // date de retour murale (saisie)
@@ -41,12 +44,18 @@ export function LoanGroupCard({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           {/* US-14 — nom cliquable → fiche membre (matériel détenu + contact) */}
-          <Link
-            href={`/membres/${head.borrower.id}?from=prets`}
-            className="font-bold text-earth hover:text-forest"
-          >
-            {head.borrower.firstName} {head.borrower.lastName}
-          </Link>
+          {controls.borrowerLink ? (
+            <Link
+              href={`/membres/${head.borrower.id}?from=prets`}
+              className="font-bold text-earth hover:text-forest"
+            >
+              {head.borrower.firstName} {head.borrower.lastName}
+            </Link>
+          ) : (
+            <span className="font-bold text-earth">
+              {head.borrower.firstName} {head.borrower.lastName}
+            </span>
+          )}
           <p className="text-sm text-trail">
             {head.eventName ? `${head.eventName} · ` : ""}
             {loans.length} article{loans.length > 1 ? "s" : ""}
@@ -77,7 +86,9 @@ export function LoanGroupCard({
           const overdue = late ? daysLate(loan.expectedReturn, now) : 0;
           const canAct = loan.status === "ACTIF" || loan.status === "RETARD";
           const canDry =
-            canAct && dryableCategories.has(loan.equipment.category);
+            controls.markDrying &&
+            canAct &&
+            dryableCategories.has(loan.equipment.category);
           return (
             <li
               key={loan.id}
@@ -85,12 +96,18 @@ export function LoanGroupCard({
             >
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    href={`/stock/${loan.equipment.id}`}
-                    className="font-bold text-earth hover:text-forest"
-                  >
-                    {loan.equipment.name}
-                  </Link>
+                  {controls.equipmentLink ? (
+                    <Link
+                      href={`/stock/${loan.equipment.id}`}
+                      className="font-bold text-earth hover:text-forest"
+                    >
+                      {loan.equipment.name}
+                    </Link>
+                  ) : (
+                    <span className="font-bold text-earth">
+                      {loan.equipment.name}
+                    </span>
+                  )}
                   {loan.quantity > 1 ? (
                     <span className="rounded-full bg-sand px-2 py-0.5 text-xs font-bold text-earth">
                       ×{loan.quantity}
@@ -142,7 +159,7 @@ export function LoanGroupCard({
                 {canDry ? (
                   <DryingDialog loanId={loan.id} contacts={dryingContacts} />
                 ) : null}
-                {loan.status !== "RETOURNE" ? (
+                {controls.returnLoan && loan.status !== "RETOURNE" ? (
                   <Button asChild size="sm">
                     <Link href={`/prets/${loan.id}/retour`}>
                       <CornerDownLeft className="size-4" />

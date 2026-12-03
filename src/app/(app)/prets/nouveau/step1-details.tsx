@@ -139,8 +139,9 @@ export function Step1Details({ borrowers, self, details, events }: Props) {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* #227 — mode jeune : pas d'accès à /prets (loan.view). */}
         <Link
-          href="/prets"
+          href={borrowers ? "/prets" : "/dashboard"}
           className="text-sm font-bold text-trail hover:text-earth"
         >
           Annuler

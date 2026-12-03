@@ -1,4 +1,10 @@
-import { TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import {
+  ChevronRight,
+  PiggyBank,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -11,6 +17,8 @@ import { wallNow } from "@/lib/datetime";
 import { getCurrentUser } from "@/lib/get-current-user";
 import { can } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
+import { listCashBoxes } from "@/modules/finance/cashbox";
+import { summarizeCashBoxes } from "@/modules/finance/cashbox-summary";
 import {
   getFinancialDashboard,
   getFinancialYears,
@@ -46,9 +54,12 @@ export default async function FinancialDashboardPage({ searchParams }: PageProps
   const now = wallNow().getUTCFullYear(); // année en cours à Paris
   const selectedYear = year && /^\d{4}$/.test(year) ? Number(year) : now;
 
-  const [data, years] = await Promise.all([
+  // Même garde (`campaign.view`) et même requête que /finances/caisses : le
+  // solde affiché ici est celui de la page des caisses, pas un second calcul.
+  const [data, years, cashBoxes] = await Promise.all([
     getFinancialDashboard(selectedYear),
     getFinancialYears(),
+    listCashBoxes().then(summarizeCashBoxes),
   ]);
   if (!years.includes(selectedYear)) years.unshift(selectedYear);
 
@@ -123,8 +134,42 @@ export default async function FinancialDashboardPage({ searchParams }: PageProps
 
       <p className="text-xs text-trail">
         « Net » = encaissé − décaissé sur l&apos;année. Ce n&apos;est pas un
-        solde bancaire (gestion par caisses à venir).
+        solde bancaire.
       </p>
+
+      {/* #79 — soldes des caisses (actuels, indépendants de l'année choisie) */}
+      {cashBoxes ? (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-snow p-5 shadow-card">
+          <div className="space-y-0.5">
+            <h2 className="flex items-center gap-1.5 font-bold text-earth">
+              <PiggyBank className="size-4" />
+              Soldes des caisses
+            </h2>
+            <p className="text-xs text-trail">
+              Total actuel de {cashBoxes.count}{" "}
+              {cashBoxes.count > 1 ? "caisses" : "caisse"}, toutes années
+              confondues.
+            </p>
+          </div>
+          <div className="flex flex-col items-end gap-0.5">
+            <span
+              className={cn(
+                "text-lg font-black tabular-nums md:text-2xl",
+                cashBoxes.totalCents < 0 ? "text-brick" : "text-earth",
+              )}
+            >
+              {formatEuros(cashBoxes.totalCents)}
+            </span>
+            <Link
+              href="/finances/caisses"
+              className="flex items-center gap-0.5 text-sm font-bold text-trail hover:text-earth"
+            >
+              Voir les caisses
+              <ChevronRight className="size-4" />
+            </Link>
+          </div>
+        </section>
+      ) : null}
 
       {/* Évolution mensuelle */}
       <section className="space-y-3 rounded-2xl bg-snow p-5 shadow-card">

@@ -63,7 +63,7 @@ describe("confirmation d'envoi d'un don (#60)", () => {
       expect(audit).toBeGreaterThanOrEqual(0);
       expect(redir).toBeGreaterThan(audit);
       // redirect() lève NEXT_REDIRECT : dans un try, il serait avalé.
-      expect(body).not.toContain("try {");
+      expect(body).not.toMatch(/\btry\s*\{/);
     });
   });
 

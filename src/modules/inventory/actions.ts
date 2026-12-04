@@ -7,6 +7,7 @@ import type { z } from "zod";
 import { withAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { ACTIVE_LOAN_STATUSES } from "@/lib/enums";
+import { withFormValues } from "@/lib/form-values";
 import { getCurrentUser } from "@/lib/get-current-user";
 import { parseAndValidate } from "@/lib/import-equipment";
 import { can } from "@/lib/permissions";
@@ -62,6 +63,13 @@ export async function createEquipment(
   _prev: ActionResult,
   formData: FormData,
 ): Promise<ActionResult> {
+  // #108 — sur refus, renvoie la saisie pour que le formulaire la réaffiche.
+  return withFormValues(formData, await insertEquipment(formData));
+}
+
+async function insertEquipment(
+  formData: FormData,
+): Promise<ActionResult> {
   const user = await getCurrentUser();
   if (!can(user, "equipment.create")) {
     return { error: "Vous n'avez pas la permission d'ajouter du matériel." };
@@ -93,6 +101,14 @@ export async function createEquipment(
 export async function updateEquipment(
   id: string,
   _prev: ActionResult,
+  formData: FormData,
+): Promise<ActionResult> {
+  // #108 — sur refus, renvoie la saisie pour que le formulaire la réaffiche.
+  return withFormValues(formData, await saveEquipment(id, formData));
+}
+
+async function saveEquipment(
+  id: string,
   formData: FormData,
 ): Promise<ActionResult> {
   const user = await getCurrentUser();

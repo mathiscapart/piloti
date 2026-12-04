@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { EQUIPMENT_CONDITIONS } from "@/lib/enums";
 import { CONDITION_LABEL } from "@/modules/inventory/types";
 import type { CategoryRow } from "@/modules/inventory/queries";
+import { formKey } from "@/lib/form-values";
 import type { ActionResult } from "@/lib/types";
 
 interface InitialValues {
@@ -52,6 +53,8 @@ export function EquipmentForm({
   pendingLabel,
 }: EquipmentFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
+  // #108 — saisie renvoyée par le serveur après un refus (prime sur `initial`).
+  const v = state.values;
 
   // US-24 — regroupe les catégories par parent pour un select hiérarchique.
   // « Autre » (réceptacle par défaut) est toujours affichée en dernier.
@@ -71,14 +74,14 @@ export function EquipmentForm({
   const isWeighable = weighableSlugs.has(category);
 
   return (
-    <form action={formAction} className="space-y-5 rounded-2xl bg-snow p-6 shadow-card">
+    <form key={formKey(v)} action={formAction} className="space-y-5 rounded-2xl bg-snow p-6 shadow-card">
       <div className="space-y-1.5">
         <Label htmlFor="name">Nom de l&apos;article</Label>
         <Input
           id="name"
           name="name"
           required
-          defaultValue={initial?.name ?? ""}
+          defaultValue={v?.name ?? initial?.name ?? ""}
           placeholder="Tente Canadienne 4p #3"
         />
       </div>
@@ -119,7 +122,7 @@ export function EquipmentForm({
 
         <div className="space-y-1.5">
           <Label htmlFor="condition">État</Label>
-          <Select name="condition" defaultValue={initial?.condition ?? "BON"}>
+          <Select name="condition" defaultValue={v?.condition ?? initial?.condition ?? "BON"}>
             <SelectTrigger id="condition">
               <SelectValue />
             </SelectTrigger>
@@ -159,7 +162,7 @@ export function EquipmentForm({
               type="number"
               min={1}
               required
-              defaultValue={initial?.totalQty ?? 1}
+              defaultValue={v?.totalQty ?? initial?.totalQty ?? 1}
             />
           )}
         </div>
@@ -169,7 +172,7 @@ export function EquipmentForm({
           <Input
             id="location"
             name="location"
-            defaultValue={initial?.location ?? ""}
+            defaultValue={v?.location ?? initial?.location ?? ""}
             placeholder="Local Bleus"
           />
         </div>
@@ -185,7 +188,7 @@ export function EquipmentForm({
             step="0.01"
             min={0}
             required
-            defaultValue={initial?.baseWeightKg ?? ""}
+            defaultValue={v?.baseWeightKg ?? initial?.baseWeightKg ?? ""}
             placeholder="Ex. 13.0"
             className="w-40"
           />
@@ -202,7 +205,7 @@ export function EquipmentForm({
           id="photo"
           name="photo"
           type="url"
-          defaultValue={initial?.photo ?? ""}
+          defaultValue={v?.photo ?? initial?.photo ?? ""}
           placeholder="https://…"
         />
         <p className="text-xs text-trail">
@@ -217,7 +220,7 @@ export function EquipmentForm({
           id="notes"
           name="notes"
           rows={3}
-          defaultValue={initial?.notes ?? ""}
+          defaultValue={v?.notes ?? initial?.notes ?? ""}
           placeholder="Achat 2024, peu utilisée…"
         />
       </div>

@@ -10,6 +10,7 @@ import { wallNow } from "@/lib/datetime";
 import { db } from "@/lib/db";
 import { notificationEmailHtml, sendEmail } from "@/lib/email";
 import { RSVP_LABEL, RSVP_RESPONSES, type RsvpResponse } from "@/lib/enums";
+import { withFormValues } from "@/lib/form-values";
 import { getCurrentUser } from "@/lib/get-current-user";
 import { can } from "@/lib/permissions";
 import type { ActionResult } from "@/lib/types";
@@ -96,6 +97,13 @@ export async function createEvent(
   _prev: ActionResult,
   formData: FormData,
 ): Promise<ActionResult> {
+  // #108 — sur refus, renvoie la saisie pour que le formulaire la réaffiche.
+  return withFormValues(formData, await insertEvent(formData));
+}
+
+async function insertEvent(
+  formData: FormData,
+): Promise<ActionResult> {
   const user = await getCurrentUser();
   if (!can(user, "event.manage")) {
     return { error: "Tu n'as pas la permission de créer un événement." };
@@ -168,6 +176,14 @@ export async function createEvent(
 export async function updateEvent(
   eventId: string,
   _prev: ActionResult,
+  formData: FormData,
+): Promise<ActionResult> {
+  // #108 — sur refus, renvoie la saisie pour que le formulaire la réaffiche.
+  return withFormValues(formData, await saveEvent(eventId, formData));
+}
+
+async function saveEvent(
+  eventId: string,
   formData: FormData,
 ): Promise<ActionResult> {
   const user = await getCurrentUser();

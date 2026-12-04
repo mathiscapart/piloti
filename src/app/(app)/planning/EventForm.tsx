@@ -16,6 +16,7 @@ import {
   type EventType,
   type Unit,
 } from "@/lib/enums";
+import { formKey } from "@/lib/form-values";
 import type { ActionResult } from "@/lib/types";
 
 const emptyState: ActionResult = { error: null };
@@ -70,8 +71,15 @@ export function EventForm({
     }
   }, [state, alreadyHappened]);
 
+  // #108 — après un refus, le serveur renvoie la saisie : elle prime sur les
+  // valeurs initiales (une case non cochée est absente du FormData).
+  const v = state.values;
+  const d: Partial<EventFormValues> | undefined = v
+    ? { ...v, registrationOpen: v.registrationOpen === "on" }
+    : defaults;
+
   return (
-    <form action={formAction} className="space-y-4">
+    <form key={formKey(v)} action={formAction} className="space-y-4">
       <div className="space-y-1.5">
         <Label htmlFor="name">Titre</Label>
         <Input
@@ -79,7 +87,7 @@ export function EventForm({
           name="name"
           required
           maxLength={120}
-          defaultValue={defaults?.name ?? ""}
+          defaultValue={d?.name ?? ""}
           placeholder="Réunion de rentrée, week-end de groupe…"
         />
       </div>
@@ -90,7 +98,7 @@ export function EventForm({
           <select
             id="type"
             name="type"
-            defaultValue={defaults?.type ?? "REUNION"}
+            defaultValue={d?.type ?? "REUNION"}
             className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-earth"
           >
             {EVENT_TYPES.map((t) => (
@@ -105,7 +113,7 @@ export function EventForm({
           <select
             id="unit"
             name="unit"
-            defaultValue={defaults?.unit ?? ""}
+            defaultValue={d?.unit ?? ""}
             className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-earth"
           >
             <option value="">Tout le groupe</option>
@@ -126,7 +134,7 @@ export function EventForm({
             name="startDate"
             type="datetime-local"
             required
-            defaultValue={defaults?.startDate ?? ""}
+            defaultValue={d?.startDate ?? ""}
             className="min-w-0 max-w-full appearance-none"
           />
         </div>
@@ -137,7 +145,7 @@ export function EventForm({
             name="endDate"
             type="datetime-local"
             required
-            defaultValue={defaults?.endDate ?? ""}
+            defaultValue={d?.endDate ?? ""}
             className="min-w-0 max-w-full appearance-none"
           />
         </div>
@@ -169,7 +177,7 @@ export function EventForm({
           id="location"
           name="location"
           maxLength={200}
-          defaultValue={defaults?.location ?? ""}
+          defaultValue={d?.location ?? ""}
           placeholder="Local scout, gare de…"
         />
       </div>
@@ -180,7 +188,7 @@ export function EventForm({
           <select
             id="campPlaceId"
             name="campPlaceId"
-            defaultValue={defaults?.campPlaceId ?? ""}
+            defaultValue={d?.campPlaceId ?? ""}
             className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-earth"
           >
             <option value="">Aucun</option>
@@ -204,7 +212,7 @@ export function EventForm({
           name="description"
           rows={3}
           maxLength={2000}
-          defaultValue={defaults?.description ?? ""}
+          defaultValue={d?.description ?? ""}
           placeholder="Infos pratiques, matériel à apporter, horaires détaillés…"
         />
       </div>
@@ -218,7 +226,7 @@ export function EventForm({
           <input
             type="checkbox"
             name="registrationOpen"
-            defaultChecked={defaults?.registrationOpen ?? false}
+            defaultChecked={d?.registrationOpen ?? false}
             className="mt-0.5 size-4 accent-forest"
           />
           <span className="text-sm font-medium text-earth">
@@ -236,7 +244,7 @@ export function EventForm({
             id="registrationDeadline"
             name="registrationDeadline"
             type="datetime-local"
-            defaultValue={defaults?.registrationDeadline ?? ""}
+            defaultValue={d?.registrationDeadline ?? ""}
             className="min-w-0 max-w-full appearance-none"
           />
         </div>

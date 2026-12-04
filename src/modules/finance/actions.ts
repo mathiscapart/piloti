@@ -13,6 +13,7 @@ import {
   type ExpenseCategory,
   type ReimbursementMethod,
 } from "@/lib/enums";
+import { withFormValues } from "@/lib/form-values";
 import { getCurrentUser } from "@/lib/get-current-user";
 import { can, canReviewExpense } from "@/lib/permissions";
 import type { ActionResult } from "@/lib/types";
@@ -52,6 +53,13 @@ async function notifyDeclarant(
 // US-F06 — déclarer une note de frais.
 export async function createExpense(
   _prev: ActionResult,
+  formData: FormData,
+): Promise<ActionResult> {
+  // #108 — sur refus, renvoie la saisie pour que le formulaire la réaffiche.
+  return withFormValues(formData, await insertExpense(formData));
+}
+
+async function insertExpense(
   formData: FormData,
 ): Promise<ActionResult> {
   const user = await getCurrentUser();

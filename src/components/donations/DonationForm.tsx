@@ -19,6 +19,7 @@ import { EQUIPMENT_CONDITIONS } from "@/lib/enums";
 import { createDonation } from "@/modules/inventory/donation-actions";
 import type { CategoryRow } from "@/modules/inventory/queries";
 import { CONDITION_LABEL } from "@/modules/inventory/types";
+import { formKey } from "@/lib/form-values";
 import type { ActionResult } from "@/lib/types";
 
 const initialState: ActionResult = { error: null };
@@ -31,6 +32,8 @@ export function DonationForm({
   defaultDonorName: string;
 }) {
   const [state, formAction, pending] = useActionState(createDonation, initialState);
+  // #108 — saisie renvoyée par le serveur après un refus.
+  const v = state.values;
 
   const roots = categories
     .filter((c) => !c.parentSlug)
@@ -39,16 +42,22 @@ export function DonationForm({
     categories.filter((c) => c.parentSlug === slug);
 
   return (
-    <form action={formAction} className="space-y-5 rounded-2xl bg-snow p-6 shadow-card">
+    <form key={formKey(v)} action={formAction} className="space-y-5 rounded-2xl bg-snow p-6 shadow-card">
       <div className="space-y-1.5">
         <Label htmlFor="name">Nom de l&apos;article</Label>
-        <Input id="name" name="name" required placeholder="Tente, malle, réchaud…" />
+        <Input
+          id="name"
+          name="name"
+          required
+          defaultValue={v?.name ?? ""}
+          placeholder="Tente, malle, réchaud…"
+        />
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="category">Catégorie</Label>
-          <Select name="category" defaultValue={roots[0]?.slug ?? ""}>
+          <Select name="category" defaultValue={v?.category ?? roots[0]?.slug ?? ""}>
             <SelectTrigger id="category">
               <SelectValue placeholder="Choisir…" />
             </SelectTrigger>
@@ -80,7 +89,7 @@ export function DonationForm({
 
         <div className="space-y-1.5">
           <Label htmlFor="condition">État</Label>
-          <Select name="condition" defaultValue="BON">
+          <Select name="condition" defaultValue={v?.condition ?? "BON"}>
             <SelectTrigger id="condition">
               <SelectValue />
             </SelectTrigger>
@@ -104,12 +113,17 @@ export function DonationForm({
             type="number"
             min={1}
             required
-            defaultValue={1}
+            defaultValue={v?.quantity ?? 1}
           />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="dropoffDate">Date de dépôt prévue (optionnel)</Label>
-          <Input id="dropoffDate" name="dropoffDate" type="date" />
+          <Input
+            id="dropoffDate"
+            name="dropoffDate"
+            type="date"
+            defaultValue={v?.dropoffDate ?? ""}
+          />
         </div>
       </div>
 
@@ -118,14 +132,20 @@ export function DonationForm({
         <Input
           id="donorName"
           name="donorName"
-          defaultValue={defaultDonorName}
+          defaultValue={v?.donorName ?? defaultDonorName}
           placeholder="Votre nom"
         />
       </div>
 
       <div className="space-y-1.5">
         <Label htmlFor="note">Note (optionnel)</Label>
-        <Textarea id="note" name="note" rows={3} placeholder="Précisions sur le don…" />
+        <Textarea
+          id="note"
+          name="note"
+          rows={3}
+          defaultValue={v?.note ?? ""}
+          placeholder="Précisions sur le don…"
+        />
       </div>
 
       {state.error ? (

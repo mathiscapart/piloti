@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { withAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
+import { withFormValues } from "@/lib/form-values";
 import { getCurrentUser } from "@/lib/get-current-user";
 import { can } from "@/lib/permissions";
 import type { ActionResult } from "@/lib/types";
@@ -19,7 +20,7 @@ export async function createDonation(
 ): Promise<ActionResult> {
   const user = await getCurrentUser();
   if (!can(user, "donation.create")) {
-    return { error: "Vous devez être connecté pour proposer un don." };
+    return withFormValues(formData, { error: "Vous devez être connecté pour proposer un don." });
   }
 
   const parsed = createDonationSchema.safeParse({
@@ -32,7 +33,7 @@ export async function createDonation(
     note: formData.get("note"),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Données invalides." };
+    return withFormValues(formData, { error: parsed.error.issues[0]?.message ?? "Données invalides." });
   }
 
   // La catégorie doit exister et être active (non archivée).
@@ -41,7 +42,7 @@ export async function createDonation(
     select: { archived: true },
   });
   if (!category || category.archived) {
-    return { error: "Choisis une catégorie valide dans la liste." };
+    return withFormValues(formData, { error: "Choisis une catégorie valide dans la liste." });
   }
 
   await withAudit(

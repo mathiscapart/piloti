@@ -3,19 +3,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { DonationForm } from "@/components/donations/DonationForm";
-import { getCurrentUser } from "@/lib/get-current-user";
+import { requireCan } from "@/lib/require-can";
 import { listCategories } from "@/modules/inventory/queries";
 
 export const metadata: Metadata = { title: "Proposer un don" };
 
-interface PageProps {
-  searchParams: Promise<{ notice?: string }>;
-}
-
-export default async function NewDonationPage({ searchParams }: PageProps) {
-  const { notice } = await searchParams;
+export default async function NewDonationPage() {
   const [user, categories] = await Promise.all([
-    getCurrentUser(),
+    requireCan("donation.create"),
     listCategories(),
   ]);
 
@@ -38,13 +33,6 @@ export default async function NewDonationPage({ searchParams }: PageProps) {
           n&apos;entre dans le stock qu&apos;une fois acceptée.
         </p>
       </header>
-
-      {notice === "donation-submitted" ? (
-        <p className="rounded-xl border border-forest/30 bg-forest-soft px-4 py-3 text-sm font-medium text-forest-ink">
-          Merci ! Votre proposition de don a bien été envoyée. Un responsable la
-          validera prochainement.
-        </p>
-      ) : null}
 
       <DonationForm
         categories={categories}

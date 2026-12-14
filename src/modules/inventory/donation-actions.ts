@@ -68,7 +68,7 @@ export async function createDonation(
   );
 
   revalidatePath("/admin/dons");
-  redirect("/dons/nouveau?notice=donation-submitted");
+  redirect("/dons/nouveau/envoye");
 }
 
 // US-25 — validation admin : crée l'article dans le stock et marque le don validé,

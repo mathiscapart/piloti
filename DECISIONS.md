@@ -960,3 +960,19 @@ Deux défauts laissés par #97.
 - Toute nouvelle redirection post-authentification (2FA, connexion après inscription…) doit passer par `safeNextPath`, jamais par `redirect(<valeur client>)`.
 - `next` n'est pas conservé à travers « mot de passe oublié » (le lien arrive par email) ni par le repli `redirect("/login")` de `getCurrentUser`, qui ne connaît pas le chemin courant.
 - `next` apparaît dans l'URL de `/login` : la `Referrer-Policy` `strict-origin-when-cross-origin` (Traefik) empêche qu'il parte vers un tiers.
+
+## D-053 — #90 : lien de réinitialisation vérifié à l'affichage, sans être consommé
+
+**Contexte** : `/reset-password?token=…` ne testait que la présence du jeton. Un jeton inconnu, expiré ou déjà utilisé affichait le formulaire, et l'échec n'apparaissait qu'à l'envoi, avec un message différent de la page et sans lien vers « Mot de passe oublié ». Vérifier plus tôt ne doit pas détruire le jeton : clients mail, antivirus et scanners de liens préchargent la page par un simple GET.
+
+**Choix** :
+- La page interroge l'endpoint public de better-auth `GET /reset-password/:token` (`auth.api.requestPasswordResetCallback`, `asResponse: true`), celui que vise déjà le lien de l'email. Il lit la table de vérification sans rien supprimer et redirige vers `?token=` ou `?error=INVALID_TOKEN` : `isResetTokenAccepted()` (`src/lib/reset-password-link.ts`, pure, testée) lit cette redirection. Tout autre retour vaut refus. Écartée : la lecture directe de la table `verification` (format `reset-password:<jeton>`, interne à better-auth, susceptible de changer, par exemple s'il hache un jour l'identifiant).
+- Un seul écran pour tous les refus (`InvalidResetLink`) : « Lien invalide ou expiré. » et « Demandez un nouveau lien » vers `/forgot-password`. Il est affiché sans jeton, avec un jeton refusé, et après un envoi refusé : l'action redirige alors vers `/reset-password`, sans le jeton dans l'URL. Seuls un dépassement de limite et les erreurs de saisie restent dans le formulaire ; le mot de passe y est borné à 128 caractères, la limite que better-auth appliquait déjà avant de lire le jeton (sans cela, un mot de passe trop long passait pour un lien invalide).
+- Le jeton n'est consommé que par `resetPassword`, à l'envoi, comme avant. Durée de vie (1 h) et politique de mot de passe inchangées.
+
+**Conséquences** :
+- La page distingue jeton accepté et refusé, comme le faisait déjà l'endpoint de l'email, mais sans sa limite HTTP (100 requêtes / 15 min) : `auth.api.*` n'y passe pas, et seule la limite Traefik par IP s'applique. Accepté : le jeton fait 24 caractères aléatoires (environ 143 bits), une recherche exhaustive reste hors de portée. Écarté : compter ces affichages dans `passwordResetsByIp`, qui ferait refuser à tort un lien valide après quelques rechargements ou préchargements. La raison du refus (inconnu, expiré, utilisé, compte supprimé) n'est jamais exposée.
+- `findVerificationValue` purge au passage les jetons expirés de toute la table : chaque affichage peut écrire en base. C'est l'entretien interne de better-auth, déjà déclenché par le lien de l'email, sans donnée Piloti ni audit en jeu.
+- `Referrer-Policy: no-referrer` sur la page (le jeton est dans l'URL), en plus de la politique Traefik.
+- Les échecs attendus (`APIError`) ne sont plus journalisés ; une panne inattendue l'est par son seul type, car une erreur Prisma peut recopier les arguments de la requête, donc le jeton.
+- Une montée de version de better-auth qui changerait cette redirection documentée ferait refuser tous les jetons à l'affichage (échec visible, jamais silencieusement permissif) : `isResetTokenAccepted` est le seul point à adapter.

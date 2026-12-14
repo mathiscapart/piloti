@@ -6,6 +6,7 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { formKey } from "@/lib/form-values";
 import { createCategory } from "@/modules/inventory/category-actions";
 import type { CategoryRow } from "@/modules/inventory/queries";
 
@@ -13,15 +14,18 @@ const initialState = { error: null };
 
 export function CategoryCreateForm({ roots }: { roots: CategoryRow[] }) {
   const [state, formAction, pending] = useActionState(createCategory, initialState);
+  // #108 — saisie renvoyée par le serveur après un refus ; absente après un succès.
+  const v = state.values;
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form key={formKey(v)} action={formAction} className="space-y-4">
       <div className="space-y-1.5">
         <Label htmlFor="label">Nom</Label>
         <Input
           id="label"
           name="label"
           required
+          defaultValue={v?.label ?? ""}
           placeholder="Couchage, Éclairage…"
         />
       </div>
@@ -31,7 +35,7 @@ export function CategoryCreateForm({ roots }: { roots: CategoryRow[] }) {
         <select
           id="parentSlug"
           name="parentSlug"
-          defaultValue=""
+          defaultValue={v?.parentSlug ?? ""}
           className="flex h-9 w-full rounded-md border border-stone/40 bg-snow px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-forest"
         >
           <option value="">— Aucune (catégorie racine)</option>
@@ -48,7 +52,13 @@ export function CategoryCreateForm({ roots }: { roots: CategoryRow[] }) {
       </div>
 
       <div className="flex items-center gap-2">
-        <input type="checkbox" id="canDry" name="canDry" className="size-4 rounded" />
+        <input
+          type="checkbox"
+          id="canDry"
+          name="canDry"
+          defaultChecked={v?.canDry === "on"}
+          className="size-4 rounded"
+        />
         <Label htmlFor="canDry" className="cursor-pointer">
           Peut être mis en séchage
         </Label>
@@ -58,6 +68,7 @@ export function CategoryCreateForm({ roots }: { roots: CategoryRow[] }) {
           type="checkbox"
           id="requireWeighing"
           name="requireWeighing"
+          defaultChecked={v?.requireWeighing === "on"}
           className="size-4 rounded"
         />
         <Label htmlFor="requireWeighing" className="cursor-pointer">

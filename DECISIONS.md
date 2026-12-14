@@ -960,3 +960,18 @@ Deux défauts laissés par #97.
 - Toute nouvelle redirection post-authentification (2FA, connexion après inscription…) doit passer par `safeNextPath`, jamais par `redirect(<valeur client>)`.
 - `next` n'est pas conservé à travers « mot de passe oublié » (le lien arrive par email) ni par le repli `redirect("/login")` de `getCurrentUser`, qui ne connaît pas le chemin courant.
 - `next` apparaît dans l'URL de `/login` : la `Referrer-Policy` `strict-origin-when-cross-origin` (Traefik) empêche qu'il parte vers un tiers.
+
+## D-053 — #108 : un formulaire refusé par le serveur garde sa saisie
+
+**Contexte** : React 19 réinitialise un `<form action={…}>` non contrôlé après chaque action, même quand elle renvoie `{ error }`. Le message s'affichait, mais la saisie était perdue. La doc Next 16 (`02-guides/forms.md`) recommande `useActionState` pour afficher les erreurs, sans mécanisme pour empêcher la réinitialisation.
+
+**Choix** :
+- **Renvoyer la saisie plutôt que contrôler les champs.** `ActionResult` gagne `values?: Record<string, string>`. L'action exportée enveloppe son corps : `return withFormValues(formData, await insertX(formData))` (`src/lib/form-values.ts`, testé). Tout refus, y compris un refus remonté par une fonction appelée, porte donc `values`, et un succès reste `{ error: null }`.
+- `formValues()` ne garde que des chaînes du `FormData`. Elle ignore les fichiers (non réinjectables), les clés internes de Next (`$ACTION…`) et toute clé qui contient `password`, `token` ou `secret` : un mot de passe ne repart jamais vers le navigateur.
+- Côté client, la saisie renvoyée devient le `defaultValue`. Le `<form>` reçoit `key={formKey(values)}`. Le remontage est indispensable : un Select Radix se réinitialise sur sa valeur **de montage**, et un `<select>` natif ignore un `defaultValue` modifié après le montage.
+
+**Conséquences** :
+- La saisie fait l'aller-retour dans la réponse de l'action, comme le message d'erreur, et n'est pas stockée.
+- Un fichier joint (reçu de note de frais) est à rejoindre après un refus.
+- Ce motif est appliqué à l'article, la catégorie, le don, la note de frais et l'événement. Les autres formulaires à Server Action le reprendront au fil des corrections, voir l'issue de suite.
+- L'autre option, des champs contrôlés (`useState` par champ + `value`/`onChange`), aurait demandé un état par champ dans chaque formulaire, c'est-à-dire plus de code. Elle n'aurait pas non plus réglé le Select Radix, qui écoute lui-même l'événement `reset`.

@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { withAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
+import { withFormValues } from "@/lib/form-values";
 import { getCurrentUser } from "@/lib/get-current-user";
 import { can } from "@/lib/permissions";
 import type { ActionResult } from "@/lib/types";
@@ -40,6 +41,13 @@ function toSlug(label: string): string {
 
 export async function createCategory(
   _prev: ActionResult,
+  formData: FormData,
+): Promise<ActionResult> {
+  // #108 — sur refus, renvoie la saisie pour que le formulaire la réaffiche.
+  return withFormValues(formData, await insertCategory(formData));
+}
+
+async function insertCategory(
   formData: FormData,
 ): Promise<ActionResult> {
   const user = await getCurrentUser();

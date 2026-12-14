@@ -15,6 +15,7 @@ import {
   type ExpenseCategory,
 } from "@/lib/enums";
 import { todayInput } from "@/lib/datetime";
+import { formKey } from "@/lib/form-values";
 import type { ActionResult } from "@/lib/types";
 import { createExpense } from "@/modules/finance/actions";
 
@@ -36,9 +37,12 @@ export function ExpenseForm({
   }, [state]);
 
   const today = todayInput();
+  // #108 — saisie renvoyée par le serveur après un refus. Le reçu (fichier)
+  // ne peut pas être réinjecté : il est à rejoindre.
+  const v = state.values;
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form key={formKey(v)} action={formAction} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="min-w-0 space-y-1.5">
           <Label htmlFor="amount">Montant (€)</Label>
@@ -47,6 +51,7 @@ export function ExpenseForm({
             name="amount"
             inputMode="decimal"
             required
+            defaultValue={v?.amount ?? ""}
             placeholder="60,50"
             className="w-full min-w-0"
           />
@@ -58,7 +63,7 @@ export function ExpenseForm({
             name="date"
             type="date"
             required
-            defaultValue={today}
+            defaultValue={v?.date ?? today}
             className="w-full min-w-0 appearance-none"
           />
         </div>
@@ -70,7 +75,7 @@ export function ExpenseForm({
           <select
             id="category"
             name="category"
-            defaultValue="NOURRITURE"
+            defaultValue={v?.category ?? "NOURRITURE"}
             className="h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm text-earth"
           >
             {EXPENSE_CATEGORIES.map((c) => (
@@ -86,7 +91,7 @@ export function ExpenseForm({
             <select
               id="eventId"
               name="eventId"
-              defaultValue=""
+              defaultValue={v?.eventId ?? ""}
               className="h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm text-earth"
             >
               <option value="">Aucun</option>
@@ -106,6 +111,7 @@ export function ExpenseForm({
           id="note"
           name="note"
           rows={2}
+          defaultValue={v?.note ?? ""}
           placeholder="Courses pour le week-end, péage…"
         />
       </div>
